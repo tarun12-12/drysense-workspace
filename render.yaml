@@ -1,0 +1,18 @@
+# Render Blueprint — DrySense cloud backend
+# Deploy: Render Dashboard -> New -> Blueprint -> pick this repo -> Apply.
+# After creation set MONGO_URL (MongoDB Atlas connection string) on the service.
+services:
+  - type: web
+    name: drysense-backend-tarun
+    runtime: node
+    rootDir: backend
+    region: singapore
+    plan: free
+    branch: main
+    autoDeployTrigger: commit
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: MONGO_URL
+        sync: false

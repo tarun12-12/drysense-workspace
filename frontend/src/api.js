@@ -1,24 +1,48 @@
 import { Platform } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 
-// ── How the phone/app finds the backend ──────────────────────────────────────
-// On a REAL phone (Expo Go) the app must reach the PC over the SAME WiFi.
-// 10.0.2.2 only works inside the Android emulator, not on phones.
-// • If your PC's Wi-Fi IP changes (check with `ipconfig`), update LAN_IP here,
-//   or set a URL in the app's Settings tab (it overrides this default).
-// • PC and phone must be on the same WiFi network ("Tarun 23").
+// ── How the app finds the backend ────────────────────────────────────────────
+// Production backend (Render): https://drysense-backend-tarun.onrender.com
+// • Override anywhere with EXPO_PUBLIC_API_BASE (see README) or in Settings.
+// • Deployed web build -> Render cloud backend first, localhost as fallback.
+// • Local web dev -> localhost:4000 first, Render backend as fallback.
+// • Phone (Expo Go) -> PC on the same WiFi first (update LAN_IP if it
+//   changes), Android emulator, then the Render cloud backend.
+// Note: Render free instances sleep when idle (~30-60 s cold start).
 const LAN_IP = '172.20.52.220'
-const API_HOSTS = Platform.OS === 'web'
-  ? ['http://localhost:4000']
-  : [`http://${LAN_IP}:4000`, 'http://10.0.2.2:4000']  // phone first, emulator fallback
+const CLOUD_ORIGIN = 'https://drysense-backend-tarun.onrender.com'
+const ENV_API_BASE = (process.env.EXPO_PUBLIC_API_BASE || '').trim().replace(/\/+$/, '')
+
+function normalizeOrigin(url) {
+  return (url || '').trim().replace(/\/+$/, '').replace(/\/api$/, '')
+}
+
+function isLocalWebPage() {
+  if (typeof window === 'undefined' || !window.location) return true
+  const h = window.location.hostname
+  return h === 'localhost' || h === '127.0.0.1' || h === '::1'
+}
+
+function resolveHosts() {
+  if (ENV_API_BASE) return [normalizeOrigin(ENV_API_BASE)]
+  if (Platform.OS === 'web') {
+    return isLocalWebPage()
+      ? ['http://localhost:4000', CLOUD_ORIGIN]
+      : [CLOUD_ORIGIN, 'http://localhost:4000']
+  }
+  return [`http://${LAN_IP}:4000`, 'http://10.0.2.2:4000', CLOUD_ORIGIN]
+}
+
+const API_HOSTS = resolveHosts()
 
 let currentApiBase = API_HOSTS[0] + '/api'
 
-// Quick 1.5 s health probe used to auto-pick a working backend URL
-async function probeApiUrl(host) {
+// Quick health probe used to auto-pick a working backend URL.
+// Cloud (HTTPS) hosts get a longer window because Render free can cold-start.
+async function probeApiUrl(host, timeoutMs = 1500) {
   try {
     const ctrl = new AbortController()
-    const t = setTimeout(() => ctrl.abort(), 1500)
+    const t = setTimeout(() => ctrl.abort(), timeoutMs)
     const res = await fetch(`${host}/api/health`, { signal: ctrl.signal })
     clearTimeout(t)
     const data = await res.json().catch(() => ({ ok: false }))
@@ -38,11 +62,13 @@ export async function initApiBase() {
   } catch (_) {}
   // No saved setting — try each host and keep the first that answers
   for (const host of API_HOSTS) {
-    if (await probeApiUrl(host)) {
+    const timeout = host.startsWith('https://') ? 8000 : 1500
+    if (await probeApiUrl(host, timeout)) {
       currentApiBase = `${host}/api`
       return currentApiBase
     }
   }
+  currentApiBase = `${API_HOSTS[0]}/api`
   return currentApiBase
 }
 

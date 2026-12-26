@@ -52,3 +52,41 @@ Sensor endpoints return `503` while the database is not connected.
   → Start button (`POST /api/sessions`) sets it running; Stop button
   (`PATCH /api/sessions/:id`, status `stopped`) turns everything off. A failed
   poll never flips the device's local running state.
+
+## Deploy on Render
+
+The repo root has a Render Blueprint (`render.yaml`) defining one free web
+service, **`drysense-backend-tarun`** (`rootDir: backend`, region `singapore`):
+
+| Setting | Value |
+|---|---|
+| Runtime | Node (`node >= 18`) |
+| Build command | `npm install` |
+| Start command | `npm start` |
+| Health check path | `/api/health` |
+| Env var | `MONGO_URL` = your MongoDB Atlas connection string |
+
+1. In the Render Dashboard choose **New -> Blueprint**, pick this repo, Apply.
+2. When prompted, paste `MONGO_URL` (same value as local `backend/.env`).
+3. In MongoDB Atlas -> Network Access allow Render (`0.0.0.0/0` for a demo).
+4. Verify: `https://drysense-backend-tarun.onrender.com/api/health` returns
+   `{ "ok": true, ..., "mongo": "connected" }`. `GET /` lists the endpoints.
+
+Notes for the free plan:
+
+- The service sleeps after ~15 min idle; the next request can take 30-60 s.
+  ESP32 polling keeps it awake while a session is running; a free uptime
+  monitor (e.g. cron-job.org / UptimeRobot) pinging `/api/health` every
+  10 min keeps it warm.
+- Auth users and sessions are **in-memory** (prototype); they reset when the
+  instance restarts or spins down. Sensor readings are persisted in MongoDB.
+
+## Firmware (ESP32) with the cloud backend
+
+The deployed API is HTTPS only, so the sketch must use `WiFiClientSecure`
+for `https://drysense-backend-tarun.onrender.com` (branch on the URL prefix
+in `pollCommand()` / `postReading()`; `client.setInsecure()` is fine for a
+prototype). The local sketch with real WiFi credentials is intentionally not
+committed to this public repo — keep `SERVER_HOST` / `WIFI_PASSWORD` in a
+local-only copy or build flag. Local LAN mode (`http://<PC-LAN-IP>:4000`) is
+still supported by the same sketch when the URL starts with `http://`.

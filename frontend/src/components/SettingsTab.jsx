@@ -92,8 +92,8 @@ export function SettingsTab({ systemInfo, isOnline, onHealthCheck }) {
 
         <Text style={styles.cardDesc}>
           {Platform.OS === 'web'
-            ? 'Web connects to http://localhost:4000/api by default.'
-            : 'For Expo Go on a physical phone, replace localhost with your computer LAN IP (e.g. http://192.168.1.100:4000/api).'}
+            ? 'Web uses the Render cloud backend by default (http://localhost:4000 during local dev).'
+            : 'Phone tries the PC on the same WiFi first, then the Render cloud backend. Enter a URL below to override.'}
         </Text>
 
         <View style={styles.apiInputRow}>
@@ -120,6 +120,12 @@ export function SettingsTab({ systemInfo, isOnline, onHealthCheck }) {
 
         {/* Quick Presets */}
         <View style={styles.quickPresetsRow}>
+          <TouchableOpacity
+            style={styles.quickPresetChip}
+            onPress={() => setApiUrl('https://drysense-backend-tarun.onrender.com/api')}
+          >
+            <Text style={styles.quickPresetText}>Cloud (Render)</Text>
+          </TouchableOpacity>
           <TouchableOpacity
             style={styles.quickPresetChip}
             onPress={() => setApiUrl('http://localhost:4000/api')}
@@ -428,6 +434,7 @@ const styles = StyleSheet.create({
   },
   quickPresetsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
     marginBottom: 10,
   },

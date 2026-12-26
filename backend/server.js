@@ -99,9 +99,20 @@ async function handle(req, res) {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`)
   const parts = url.pathname.split('/').filter(Boolean)
 
-  // Health
+  // Root — landing/uptime info (public URL: https://drysense-backend-tarun.onrender.com)
+  if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '')) {
+    return sendJson(res, 200, {
+      ok: true,
+      service: 'drysense-backend',
+      version: '1.0.0',
+      health: '/api/health',
+      endpoints: ['/api/health', '/api/options', '/api/analyze', '/api/sessions', '/api/sensor/latest', '/api/device/command'],
+    })
+  }
+
+  // Health (used by Render health checks + the app's auto-discovery probe)
   if (req.method === 'GET' && url.pathname === '/api/health') {
-    return sendJson(res, 200, { ok: true, service: 'drysense-backend', timestamp: new Date().toISOString() })
+    return sendJson(res, 200, { ok: true, service: 'drysense-backend', mongo: getMongoState(), timestamp: new Date().toISOString() })
   }
 
   // Options list
