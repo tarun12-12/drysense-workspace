@@ -11,6 +11,7 @@ export function Header({
   activeCycle,
   user,
   onLogout,
+  onOpenProfile,
 }) {
   return (
     <View style={styles.header}>
@@ -54,11 +55,20 @@ export function Header({
         </TouchableOpacity>
 
         {user && (
-          <View style={styles.userBadge}>
+          <TouchableOpacity
+            style={[
+              styles.userBadge,
+              (activePage === 'Profile' || activePage === 'Settings') && styles.userBadgeActive,
+            ]}
+            onPress={onOpenProfile}
+            activeOpacity={0.75}
+            accessibilityRole="button"
+            accessibilityLabel="Open my profile"
+          >
             <Text style={styles.userInitial}>
               {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
             </Text>
-          </View>
+          </TouchableOpacity>
         )}
 
         {onLogout && (
@@ -191,6 +201,11 @@ const styles = StyleSheet.create({
     borderColor: THEME.colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
+    cursor: 'pointer',
+  },
+  userBadgeActive: {
+    borderColor: THEME.colors.primaryLight,
+    backgroundColor: THEME.colors.primary,
   },
   userInitial: {
     fontSize: 13,

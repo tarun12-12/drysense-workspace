@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
 import {
   View,
   Text,
@@ -13,7 +13,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { getApiBase, setApiBase, fetchHealth } from '../api'
 import { THEME } from '../theme'
 
-export function SettingsTab({ systemInfo, isOnline, onHealthCheck }) {
+export function SettingsTab({ systemInfo, isOnline, onHealthCheck, onBack }) {
   const [apiUrl, setApiUrl] = useState(getApiBase())
   const [unitName, setUnitName] = useState(systemInfo?.name || 'Dryer unit 01')
   const [pollInterval, setPollInterval] = useState('3000')
@@ -26,12 +26,7 @@ export function SettingsTab({ systemInfo, isOnline, onHealthCheck }) {
   const [isTesting, setIsTesting] = useState(false)
   const [pingResult, setPingResult] = useState(null)
 
-  useEffect(() => {
-    setApiUrl(getApiBase())
-  }, [])
-
-  const handleSaveApi = async () => {
-    await setApiBase(apiUrl)
+  const runHealthCheck = async () => {
     setIsTesting(true)
     setPingResult(null)
     const health = await fetchHealth()
@@ -47,6 +42,11 @@ export function SettingsTab({ systemInfo, isOnline, onHealthCheck }) {
     if (onHealthCheck) onHealthCheck()
   }
 
+  const handleSaveApi = async () => {
+    await setApiBase(apiUrl)
+    await runHealthCheck()
+  }
+
   const handleTare = () => {
     setWeightTare('0.00')
     setSavedMessage('Load cell tared to 0.00 kg.')
@@ -60,6 +60,19 @@ export function SettingsTab({ systemInfo, isOnline, onHealthCheck }) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      {onBack && (
+        <TouchableOpacity
+          style={styles.backBtn}
+          onPress={onBack}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel="Back to profile"
+        >
+          <Ionicons name="arrow-back" size={16} color={THEME.colors.textSecondary} />
+          <Text style={styles.backBtnText}>Back to Profile</Text>
+        </TouchableOpacity>
+      )}
+
       {/* Header */}
       <View style={styles.header}>
         <View>
@@ -70,8 +83,17 @@ export function SettingsTab({ systemInfo, isOnline, onHealthCheck }) {
           </Text>
         </View>
 
-        <TouchableOpacity style={styles.healthBtn} onPress={onHealthCheck}>
-          <Ionicons name="refresh" size={14} color={THEME.colors.textPrimary} />
+        <TouchableOpacity
+          style={styles.healthBtn}
+          onPress={runHealthCheck}
+          disabled={isTesting}
+          activeOpacity={0.75}
+        >
+          {isTesting ? (
+            <ActivityIndicator size="small" color={THEME.colors.primary} />
+          ) : (
+            <Ionicons name="refresh" size={14} color={THEME.colors.textPrimary} />
+          )}
           <Text style={styles.healthBtnText}>Check Health</Text>
         </TouchableOpacity>
       </View>
@@ -322,6 +344,25 @@ const styles = StyleSheet.create({
     maxWidth: 960,
     width: '100%',
     alignSelf: 'center',
+  },
+  backBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    marginBottom: 10,
+    borderRadius: THEME.radii.md,
+    backgroundColor: THEME.colors.card,
+    borderWidth: 1,
+    borderColor: THEME.colors.cardBorder,
+    cursor: Platform.OS === 'web' ? 'pointer' : undefined,
+  },
+  backBtnText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: THEME.colors.textSecondary,
   },
   header: {
     flexDirection: 'row',

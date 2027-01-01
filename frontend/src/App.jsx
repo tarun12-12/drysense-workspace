@@ -10,6 +10,8 @@ import { DashboardTab } from './components/DashboardTab'
 import { SensorsTab } from './components/SensorsTab'
 import { AnalyticsTab } from './components/AnalyticsTab'
 import { HistoryTab } from './components/HistoryTab'
+import { SettingsTab } from './components/SettingsTab'
+import { ProfileTab } from './components/ProfileTab'
 import { Toast } from './components/Toast'
 import { LoginScreen } from './components/LoginScreen'
 import { SignupScreen } from './components/SignupScreen'
@@ -97,6 +99,7 @@ export default function App() {
         activeCycle={hasActiveSession ? { status: 'running' } : null}
         user={authUser}
         onLogout={handleLogout}
+        onOpenProfile={() => setActivePage('Profile')}
       />
 
       <View style={styles.content}>
@@ -113,6 +116,20 @@ export default function App() {
         )}
         {activePage === 'History' && (
           <HistoryTab refreshKey={historyRefreshKey} />
+        )}
+        {activePage === 'Profile' && (
+          <ProfileTab
+            user={authUser}
+            onLogout={handleLogout}
+            onOpenSettings={() => setActivePage('Settings')}
+          />
+        )}
+        {activePage === 'Settings' && (
+          <SettingsTab
+            systemInfo={{ id: 'dryer-unit-01', name: 'Dryer unit 01' }}
+            isOnline={true}
+            onBack={() => setActivePage('Profile')}
+          />
         )}
       </View>
 

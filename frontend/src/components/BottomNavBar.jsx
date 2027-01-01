@@ -8,13 +8,15 @@ const TABS = [
   { id: 'Sensors',    label: 'Sensors',    icon: 'speedometer-outline', activeIcon: 'speedometer' },
   { id: 'Analytics',  label: 'Analytics',  icon: 'bar-chart-outline',  activeIcon: 'bar-chart'   },
   { id: 'History',    label: 'History',    icon: 'time-outline',       activeIcon: 'time'        },
+  { id: 'Profile',    label: 'Profile',    icon: 'person-outline',     activeIcon: 'person'      },
 ]
 
 export function BottomNavBar({ activePage, setActivePage, hasActiveSession }) {
   return (
     <View style={styles.nav}>
       {TABS.map((tab) => {
-        const isActive = activePage === tab.id
+        const isActive =
+          activePage === tab.id || (tab.id === 'Profile' && activePage === 'Settings')
         const showBadge = tab.id === 'Dashboard' && hasActiveSession
         return (
           <TouchableOpacity
