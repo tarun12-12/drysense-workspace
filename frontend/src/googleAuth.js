@@ -54,7 +54,7 @@ export async function getGoogleAccessToken() {
     throw new Error('Google sign-in is only available in the web app.')
   }
   if (!CLIENT_ID) {
-    throw new Error('Google sign-in is not set up yet. Add EXPO_PUBLIC_GOOGLE_CLIENT_ID to the frontend environment.')
+    throw new Error('Google sign-in is temporarily unavailable. Please sign in with your email and password.')
   }
   await loadGoogleScript()
   return new Promise((resolve, reject) => {

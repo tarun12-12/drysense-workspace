@@ -253,7 +253,8 @@ async function sendResetEmail({ to, name, code }) {
 async function verifyGoogleAuth({ accessToken, credential }) {
   const expectedAud = String(process.env.GOOGLE_CLIENT_ID || '').trim()
   if (!expectedAud) {
-    const e = new Error('Google sign-in is not configured on the server yet (set GOOGLE_CLIENT_ID).')
+    console.warn('[auth] GOOGLE_CLIENT_ID is not set — Google sign-in is disabled')
+    const e = new Error('Google sign-in is temporarily unavailable. Please sign in with your email and password.')
     e.status = 503
     throw e
   }
@@ -482,7 +483,8 @@ async function handle(req, res) {
     }
     const mailConfig = getMailConfig()
     if (!mailConfig && !DEBUG_CODES) {
-      return err(res, 503, 'Password reset email is not configured on the server yet. Add SMTP_* or RESEND_API_KEY to the backend environment.')
+      console.warn('[auth] password reset email is not configured — set RESEND_API_KEY or SMTP_*')
+      return err(res, 503, 'Password reset is temporarily unavailable. Please try again later.')
     }
     const user = await findUserByEmail(email)
     let devCode
