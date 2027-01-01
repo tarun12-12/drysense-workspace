@@ -39,6 +39,46 @@ export function LoginScreen({ onLoginSuccess, onGoToSignup, themeMode = "dark", 
       style={styles.keyboardView}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
+      {/* Theme selector — top right corner */}
+      <View style={styles.themeCorner}>
+        <View style={styles.themeToggle} accessibilityRole="radiogroup" accessibilityLabel="Color theme">
+          <TouchableOpacity
+            style={[styles.themeOption, themeMode === "dark" && styles.themeOptionActive]}
+            onPress={() => onThemeChange && onThemeChange("dark")}
+            activeOpacity={0.75}
+            accessibilityRole="button"
+            accessibilityLabel="Use dark theme"
+            accessibilityState={{ selected: themeMode === "dark" }}
+          >
+            <Ionicons
+              name="moon-outline"
+              size={13}
+              color={themeMode === "dark" ? THEME.colors.primary : THEME.colors.textMuted}
+            />
+            <Text style={[styles.themeOptionText, themeMode === "dark" && styles.themeOptionTextActive]}>
+              Dark
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.themeOption, themeMode === "light" && styles.themeOptionActive]}
+            onPress={() => onThemeChange && onThemeChange("light")}
+            activeOpacity={0.75}
+            accessibilityRole="button"
+            accessibilityLabel="Use light theme"
+            accessibilityState={{ selected: themeMode === "light" }}
+          >
+            <Ionicons
+              name="sunny-outline"
+              size={13}
+              color={themeMode === "light" ? THEME.colors.primary : THEME.colors.textMuted}
+            />
+            <Text style={[styles.themeOptionText, themeMode === "light" && styles.themeOptionTextActive]}>
+              Light
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
       <ScrollView
         style={styles.container}
         contentContainerStyle={styles.content}
@@ -46,46 +86,8 @@ export function LoginScreen({ onLoginSuccess, onGoToSignup, themeMode = "dark", 
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.brandSection}>
-          <View style={styles.brandTopRow}>
-            <View style={styles.logoBadge}>
-              <Ionicons name="sunny" size={36} color={THEME.colors.solar} />
-            </View>
-            <View style={styles.themeToggle} accessibilityRole="radiogroup" accessibilityLabel="Color theme">
-              <TouchableOpacity
-                style={[styles.themeOption, themeMode === "dark" && styles.themeOptionActive]}
-                onPress={() => onThemeChange && onThemeChange("dark")}
-                activeOpacity={0.75}
-                accessibilityRole="button"
-                accessibilityLabel="Use dark theme"
-                accessibilityState={{ selected: themeMode === "dark" }}
-              >
-                <Ionicons
-                  name="moon-outline"
-                  size={13}
-                  color={themeMode === "dark" ? THEME.colors.primary : THEME.colors.textMuted}
-                />
-                <Text style={[styles.themeOptionText, themeMode === "dark" && styles.themeOptionTextActive]}>
-                  Dark
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.themeOption, themeMode === "light" && styles.themeOptionActive]}
-                onPress={() => onThemeChange && onThemeChange("light")}
-                activeOpacity={0.75}
-                accessibilityRole="button"
-                accessibilityLabel="Use light theme"
-                accessibilityState={{ selected: themeMode === "light" }}
-              >
-                <Ionicons
-                  name="sunny-outline"
-                  size={13}
-                  color={themeMode === "light" ? THEME.colors.primary : THEME.colors.textMuted}
-                />
-                <Text style={[styles.themeOptionText, themeMode === "light" && styles.themeOptionTextActive]}>
-                  Light
-                </Text>
-              </TouchableOpacity>
-            </View>
+          <View style={styles.logoBadge}>
+            <Ionicons name="sunny" size={36} color={THEME.colors.solar} />
           </View>
           <Text style={styles.brandName}>DrySense</Text>
           <Text style={styles.brandTagline}>Solar Dehydrator Telemetry</Text>
@@ -196,16 +198,16 @@ const styles = createThemedStyles(() => ({
     flexGrow: 1, alignItems: "center", justifyContent: "center",
     paddingHorizontal: 20, paddingVertical: 48,
   },
-  brandSection: { alignItems: "center", marginBottom: 28, width: "100%", maxWidth: 420 },
-  brandTopRow: {
-    flexDirection: "row", alignItems: "center", justifyContent: "center",
-    gap: 12, marginBottom: 14,
+  themeCorner: {
+    position: "absolute", top: 16, right: 20, zIndex: 10,
+    alignItems: "flex-end",
   },
+  brandSection: { alignItems: "center", marginBottom: 28, width: "100%", maxWidth: 420 },
   logoBadge: {
     width: 72, height: 72, borderRadius: 20,
     backgroundColor: "rgba(245, 158, 11, 0.12)",
     borderWidth: 1.5, borderColor: "rgba(245, 158, 11, 0.35)",
-    alignItems: "center", justifyContent: "center",
+    alignItems: "center", justifyContent: "center", marginBottom: 14,
   },
   themeToggle: {
     flexDirection: "row", alignItems: "center", gap: 2,
