@@ -5,12 +5,11 @@ import {
   Modal,
   ScrollView,
   TouchableOpacity,
-  StyleSheet,
   Alert,
   Platform,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { THEME } from '../theme'
+import { THEME, createThemedStyles } from '../theme'
 
 export function CycleModal({ cycle, onClose, onSelectForAnalytics }) {
   if (!cycle) return null
@@ -190,7 +189,7 @@ export function CycleModal({ cycle, onClose, onSelectForAnalytics }) {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.8)',
@@ -239,12 +238,12 @@ const styles = StyleSheet.create({
   closeBtn: {
     padding: 6,
     borderRadius: THEME.radii.full,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: THEME.colors.subtleBg,
   },
   metaGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    backgroundColor: 'rgba(0, 0, 0, 0.25)',
+    backgroundColor: THEME.colors.inputBg,
     borderRadius: THEME.radii.lg,
     padding: 12,
     gap: 12,
@@ -287,7 +286,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: THEME.colors.subtleBg,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: THEME.radii.sm,
@@ -332,7 +331,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     paddingVertical: 6,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.03)',
+    borderBottomColor: THEME.colors.subtleBg,
   },
   td: {
     flex: 1,
@@ -369,4 +368,4 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
   },
-})
+}))

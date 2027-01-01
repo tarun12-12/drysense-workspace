@@ -3,14 +3,13 @@ import {
   View,
   Text,
   TouchableOpacity,
-  StyleSheet,
   ScrollView,
   ActivityIndicator,
   Modal,
   TouchableWithoutFeedback,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { THEME } from '../theme'
+import { THEME, createThemedStyles } from '../theme'
 import { analyzeProduct, startSession, stopSession, fetchSessions, fetchLatestSensor, fetchSensorDevices } from '../api'
 
 const PRODUCTS = [
@@ -191,7 +190,7 @@ function DropdownPicker({
   )
 }
 
-const ddStyles = StyleSheet.create({
+const ddStyles = createThemedStyles(() => ({
   wrap: { marginBottom: 14 },
   label: {
     fontSize: 11,
@@ -204,7 +203,7 @@ const ddStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: THEME.colors.subtleBg,
     borderWidth: 1.5,
     borderColor: THEME.colors.cardBorder,
     borderRadius: THEME.radii.md,
@@ -271,7 +270,7 @@ const ddStyles = StyleSheet.create({
     marginVertical: 2,
   },
   optionRowSelected: {
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: THEME.colors.subtleBgStrong,
   },
   optIconBox: {
     width: 36,
@@ -284,7 +283,7 @@ const ddStyles = StyleSheet.create({
   optTextBox: { flex: 1 },
   optTitle: { fontSize: 14, fontWeight: '600', color: THEME.colors.textPrimary },
   optDesc: { fontSize: 11, color: THEME.colors.textMuted, marginTop: 2 },
-})
+}))
 
 // ─── Main Sensor Gauge ────────────────────────────────────────────────────────
 function SensorGauge({ icon, label, value, unit, color, statusText }) {
@@ -310,7 +309,7 @@ function SensorGauge({ icon, label, value, unit, color, statusText }) {
   )
 }
 
-const gaugeStyles = StyleSheet.create({
+const gaugeStyles = createThemedStyles(() => ({
   card: {
     flex: 1,
     backgroundColor: THEME.colors.card,
@@ -346,7 +345,7 @@ const gaugeStyles = StyleSheet.create({
   },
   unit: { fontSize: 14, fontWeight: '500', color: THEME.colors.textMuted },
   label: { fontSize: 12, color: THEME.colors.textMuted, fontWeight: '600' },
-})
+}))
 
 // ─── Main Dashboard Tab Component ─────────────────────────────────────────────
 export function DashboardTab({ onSessionChange }) {
@@ -721,7 +720,7 @@ export function DashboardTab({ onSessionChange }) {
 }
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
-const s = StyleSheet.create({
+const s = createThemedStyles(() => ({
   container: { flex: 1, backgroundColor: THEME.colors.bg },
   content: {
     padding: 16,
@@ -888,7 +887,7 @@ const s = StyleSheet.create({
   // Progress Bar
   progressBarBg: {
     height: 8,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: THEME.colors.subtleBgStrong,
     borderRadius: 4,
     overflow: 'hidden',
     marginBottom: 8,
@@ -915,7 +914,7 @@ const s = StyleSheet.create({
     borderRadius: THEME.radii.full,
   },
   badgeActive: { backgroundColor: 'rgba(16,185,129,0.12)' },
-  badgeIdle: { backgroundColor: 'rgba(255,255,255,0.05)' },
+  badgeIdle: { backgroundColor: THEME.colors.subtleBg },
   sensorPulseDot: { width: 6, height: 6, borderRadius: 3 },
   pulseActive: { backgroundColor: THEME.colors.primary },
   pulseIdle: { backgroundColor: THEME.colors.textMuted },
@@ -936,4 +935,4 @@ const s = StyleSheet.create({
     borderTopColor: THEME.colors.cardBorder,
   },
   sensorFooterText: { fontSize: 11, color: THEME.colors.textMuted },
-})
+}))

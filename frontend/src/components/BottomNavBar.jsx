@@ -1,7 +1,7 @@
-﻿import React from 'react'
-import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native'
+import React from 'react'
+import { View, Text, TouchableOpacity, Platform } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { THEME } from '../theme'
+import { THEME, createThemedStyles } from '../theme'
 
 const TABS = [
   { id: 'Dashboard',  label: 'Dashboard',  icon: 'home-outline',       activeIcon: 'home'        },
@@ -43,7 +43,7 @@ export function BottomNavBar({ activePage, setActivePage, hasActiveSession }) {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   nav: {
     flexDirection: 'row',
     backgroundColor: THEME.colors.navBg,
@@ -72,4 +72,4 @@ const styles = StyleSheet.create({
   },
   label: { fontSize: 10, fontWeight: '500', color: THEME.colors.textMuted, marginTop: 3 },
   labelActive: { color: THEME.colors.primary, fontWeight: '700' },
-})
+}))

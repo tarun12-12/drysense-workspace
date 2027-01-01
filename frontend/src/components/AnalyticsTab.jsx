@@ -1,10 +1,10 @@
-﻿import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity, Dimensions,
+  View, Text, ScrollView, TouchableOpacity, Dimensions,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Svg, Polyline, Line, Text as SvgText, Circle, Defs, LinearGradient, Stop, Path } from 'react-native-svg'
-import { THEME } from '../theme'
+import { THEME, createThemedStyles } from '../theme'
 import { fetchSessions, fetchSession } from '../api'
 
 const SCREEN_W = Dimensions.get('window').width
@@ -111,10 +111,10 @@ function LineChart({ readings, dataKey, color, label, unit, gradientId }) {
   )
 }
 
-const chartStyles = StyleSheet.create({
+const chartStyles = createThemedStyles(() => ({
   emptyChart: {
     height: CHART_H, alignItems: 'center', justifyContent: 'center', gap: 8,
-    backgroundColor: 'rgba(255,255,255,0.02)', borderRadius: THEME.radii.md,
+    backgroundColor: THEME.colors.subtleBg, borderRadius: THEME.radii.md,
     borderWidth: 1, borderColor: THEME.colors.cardBorder, borderStyle: 'dashed',
   },
   emptyText: { fontSize: 12, color: THEME.colors.textMuted },
@@ -124,7 +124,7 @@ const chartStyles = StyleSheet.create({
   chartLabel: { fontSize: 12, fontWeight: '700', color: THEME.colors.textPrimary, flex: 1 },
   valuePill: { borderRadius: THEME.radii.full, paddingHorizontal: 10, paddingVertical: 3 },
   valueText: { fontSize: 12, fontWeight: '800' },
-})
+}))
 
 export function AnalyticsTab() {
   const [sessions, setSessions] = useState([])
@@ -263,7 +263,7 @@ export function AnalyticsTab() {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   container: { flex: 1, backgroundColor: THEME.colors.bg },
   content: { padding: 16, paddingBottom: 40, maxWidth: 760, width: '100%', alignSelf: 'center' },
   header: { marginBottom: 18 },
@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
   pickerChip: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     paddingHorizontal: 14, paddingVertical: 8, borderRadius: THEME.radii.full,
-    backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1,
+    backgroundColor: THEME.colors.subtleBg, borderWidth: 1,
     borderColor: THEME.colors.cardBorder, marginRight: 8,
   },
   pickerChipActive: { backgroundColor: 'rgba(16, 185, 129, 0.12)', borderColor: THEME.colors.primary },
@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
   },
   summaryTitle: { fontSize: 13, fontWeight: '700', color: THEME.colors.textPrimary, marginBottom: 12 },
   summaryGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  summaryItem: { flex: 1, minWidth: 120, backgroundColor: 'rgba(255,255,255,0.02)', borderRadius: THEME.radii.md, padding: 12 },
+  summaryItem: { flex: 1, minWidth: 120, backgroundColor: THEME.colors.subtleBg, borderRadius: THEME.radii.md, padding: 12 },
   summaryItemLabel: { fontSize: 10, color: THEME.colors.textMuted, marginBottom: 4 },
   summaryItemValue: { fontSize: 18, fontWeight: '800' },
-})
+}))

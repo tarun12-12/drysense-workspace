@@ -5,11 +5,10 @@ import {
   ScrollView,
   TouchableOpacity,
   TextInput,
-  StyleSheet,
   ActivityIndicator,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { THEME } from '../theme'
+import { THEME, createThemedStyles } from '../theme'
 
 const PRODUCT_PRESETS = {
   Mango: { state: 'Sliced', initMoist: 32, targetMoist: 12, weight: 1.45, temp: 50, timeEst: '4h 15m' },
@@ -288,7 +287,7 @@ export function NewDryingTab({ options, onStartCycle, isActionLoading, onNavigat
   )
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   container: {
     flex: 1,
     backgroundColor: THEME.colors.bg,
@@ -394,7 +393,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: THEME.radii.sm,
-    backgroundColor: 'rgba(255, 255, 255, 0.03)',
+    backgroundColor: THEME.colors.subtleBg,
     borderWidth: 1,
     borderColor: THEME.colors.cardBorder,
   },
@@ -414,7 +413,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: THEME.radii.sm,
-    backgroundColor: 'rgba(255, 255, 255, 0.03)',
+    backgroundColor: THEME.colors.subtleBg,
     borderWidth: 1,
     borderColor: THEME.colors.cardBorder,
   },
@@ -440,7 +439,7 @@ const styles = StyleSheet.create({
     minWidth: 120,
   },
   input: {
-    backgroundColor: 'rgba(0, 0, 0, 0.25)',
+    backgroundColor: THEME.colors.inputBg,
     borderWidth: 1,
     borderColor: THEME.colors.cardBorder,
     borderRadius: THEME.radii.md,
@@ -526,4 +525,4 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
   },
-})
+}))

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl, ActivityIndicator } from 'react-native'
+import { View, Text, ScrollView, TouchableOpacity, RefreshControl, ActivityIndicator } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { THEME } from '../theme'
+import { THEME, createThemedStyles } from '../theme'
 import { fetchSensorData, fetchLatestSensor, fetchSensorDevices } from '../api'
 import { SensorTimeChart } from './Charts'
 
@@ -38,7 +38,7 @@ function SensorStatCard({ icon, label, value, unit, color, glow }) {
   )
 }
 
-const statStyles = StyleSheet.create({
+const statStyles = createThemedStyles(() => ({
   card: {
     flex: 1, minWidth: 130,
     backgroundColor: THEME.colors.card, borderRadius: THEME.radii.lg,
@@ -48,7 +48,7 @@ const statStyles = StyleSheet.create({
   value: { fontSize: 24, fontWeight: '900', color: THEME.colors.textPrimary },
   unit: { fontSize: 12, fontWeight: '600', color: THEME.colors.textMuted },
   label: { fontSize: 10, fontWeight: '700', color: THEME.colors.textMuted, letterSpacing: 0.5 },
-})
+}))
 
 function DeviceChip({ device, active, onPress }) {
   return (
@@ -67,17 +67,17 @@ function DeviceChip({ device, active, onPress }) {
   )
 }
 
-const chipStyles = StyleSheet.create({
+const chipStyles = createThemedStyles(() => ({
   chip: {
     flexDirection: 'row', alignItems: 'center', gap: 5,
     paddingVertical: 6, paddingHorizontal: 12,
     borderRadius: THEME.radii.full, borderWidth: 1,
-    borderColor: THEME.colors.cardBorder, backgroundColor: 'rgba(255,255,255,0.02)',
+    borderColor: THEME.colors.cardBorder, backgroundColor: THEME.colors.subtleBg,
   },
   chipActive: { borderColor: THEME.colors.primary, backgroundColor: 'rgba(16,185,129,0.08)' },
   chipText: { color: THEME.colors.textMuted, fontSize: 12, fontWeight: '600' },
   chipTextActive: { color: THEME.colors.primary },
-})
+}))
 
 function HistoryRow({ reading }) {
   return (
@@ -95,7 +95,7 @@ function HistoryRow({ reading }) {
   )
 }
 
-const histStyles = StyleSheet.create({
+const histStyles = createThemedStyles(() => ({
   row: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
     paddingVertical: 9, paddingHorizontal: 12,
@@ -104,7 +104,7 @@ const histStyles = StyleSheet.create({
   time: { color: THEME.colors.textSecondary, fontSize: 12, fontVariant: ['tabular-nums'] },
   grow: { flex: 1 },
   metric: { fontSize: 13, fontWeight: '700', minWidth: 64, textAlign: 'right', fontVariant: ['tabular-nums'] },
-})
+}))
 
 export function SensorsTab({ refreshKey }) {
   const [deviceId, setDeviceId] = useState(DEFAULT_DEVICE)
@@ -269,7 +269,7 @@ function activeLabel(deviceId) {
   return deviceId ? `device “${deviceId}”` : 'device'
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   container: { flex: 1, backgroundColor: THEME.colors.bg },
   content: { padding: 16, paddingBottom: 40, maxWidth: 720, width: '100%', alignSelf: 'center' },
   header: { marginBottom: 18 },
@@ -299,4 +299,4 @@ const styles = StyleSheet.create({
     backgroundColor: THEME.colors.card, borderRadius: THEME.radii.lg,
     borderWidth: 1, borderColor: THEME.colors.cardBorder, overflow: 'hidden',
   },
-})
+}))

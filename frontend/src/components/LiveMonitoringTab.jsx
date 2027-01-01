@@ -6,13 +6,12 @@ import {
   TouchableOpacity,
   TextInput,
   Modal,
-  StyleSheet,
   ActivityIndicator,
   Switch,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { DetailedTelemetryChart } from './Charts'
-import { THEME } from '../theme'
+import { THEME, createThemedStyles } from '../theme'
 
 export function LiveMonitoringTab({
   activeCycle,
@@ -215,8 +214,8 @@ export function LiveMonitoringTab({
             <Switch
               value={isAutoSimulating}
               onValueChange={setIsAutoSimulating}
-              trackColor={{ false: '#334155', true: THEME.colors.primaryDark }}
-              thumbColor={isAutoSimulating ? THEME.colors.primary : '#94a3b8'}
+              trackColor={{ false: THEME.colors.cardBorderActive, true: THEME.colors.primaryDark }}
+              thumbColor={isAutoSimulating ? THEME.colors.primary : THEME.colors.textSecondary}
             />
             <Text style={styles.simToggleLabel}>
               {isAutoSimulating ? 'Continuous Solar Stream Active' : 'Auto Telemetry Stream'}
@@ -335,7 +334,7 @@ export function LiveMonitoringTab({
   )
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   container: {
     flex: 1,
     backgroundColor: THEME.colors.bg,
@@ -485,7 +484,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(16, 185, 129, 0.3)',
   },
   ctrlBtnText: {
-    color: THEME.colors.textPrimary,
+    color: '#ffffff',
     fontSize: 12,
     fontWeight: '600',
   },
@@ -643,7 +642,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   modalInput: {
-    backgroundColor: 'rgba(0,0,0,0.3)',
+    backgroundColor: THEME.colors.inputBg,
     borderRadius: THEME.radii.sm,
     borderWidth: 1,
     borderColor: THEME.colors.cardBorder,
@@ -677,4 +676,4 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
   },
-})
+}))

@@ -5,13 +5,12 @@ import {
   ScrollView,
   TouchableOpacity,
   TextInput,
-  StyleSheet,
   ActivityIndicator,
   Platform,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { getApiBase, setApiBase, fetchHealth } from '../api'
-import { THEME } from '../theme'
+import { THEME, createThemedStyles } from '../theme'
 
 export function SettingsTab({ systemInfo, isOnline, onHealthCheck, onBack }) {
   const [apiUrl, setApiUrl] = useState(getApiBase())
@@ -333,7 +332,7 @@ export function SettingsTab({ systemInfo, isOnline, onHealthCheck, onBack }) {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   container: {
     flex: 1,
     backgroundColor: THEME.colors.bg,
@@ -452,7 +451,7 @@ const styles = StyleSheet.create({
   },
   apiInput: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.25)',
+    backgroundColor: THEME.colors.inputBg,
     borderWidth: 1,
     borderColor: THEME.colors.cardBorder,
     borderRadius: THEME.radii.md,
@@ -483,7 +482,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: THEME.radii.sm,
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+    backgroundColor: THEME.colors.subtleBg,
     borderWidth: 1,
     borderColor: THEME.colors.cardBorder,
   },
@@ -525,7 +524,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   input: {
-    backgroundColor: 'rgba(0, 0, 0, 0.25)',
+    backgroundColor: THEME.colors.inputBg,
     borderWidth: 1,
     borderColor: THEME.colors.cardBorder,
     borderRadius: THEME.radii.md,
@@ -550,7 +549,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: THEME.radii.sm,
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+    backgroundColor: THEME.colors.subtleBg,
     borderWidth: 1,
     borderColor: THEME.colors.cardBorder,
   },
@@ -600,4 +599,4 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
   },
-})
+}))

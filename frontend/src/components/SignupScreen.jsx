@@ -1,10 +1,9 @@
-﻿import React, { useState } from "react"
+import React, { useState } from "react"
 import {
-  View, Text, TextInput, TouchableOpacity, StyleSheet,
-  ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform,
+  View, Text, TextInput, TouchableOpacity, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform,
 } from "react-native"
 import { Ionicons } from "@expo/vector-icons"
-import { THEME } from "../theme"
+import { THEME, createThemedStyles } from "../theme"
 import { signupUser } from "../api"
 
 export function SignupScreen({ onSignupSuccess, onGoToLogin }) {
@@ -239,7 +238,7 @@ export function SignupScreen({ onSignupSuccess, onGoToLogin }) {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   keyboardView: { flex: 1, backgroundColor: THEME.colors.bg },
   container: { flex: 1, backgroundColor: THEME.colors.bg },
   content: {
@@ -271,7 +270,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(239, 68, 68, 0.3)", borderRadius: THEME.radii.md,
     padding: 10, marginBottom: 16,
   },
-  errorText: { flex: 1, fontSize: 12, color: "#fca5a5", fontWeight: "500" },
+  errorText: { flex: 1, fontSize: 12, color: THEME.colors.dangerText, fontWeight: "500" },
   fieldGroup: { marginBottom: 14 },
   fieldLabel: {
     fontSize: 10, fontWeight: "700", color: THEME.colors.textSecondary,
@@ -279,7 +278,7 @@ const styles = StyleSheet.create({
   },
   inputWrap: {
     flexDirection: "row", alignItems: "center",
-    backgroundColor: "rgba(0,0,0,0.3)", borderWidth: 1.5,
+    backgroundColor: THEME.colors.inputBg, borderWidth: 1.5,
     borderColor: THEME.colors.cardBorder, borderRadius: THEME.radii.md,
     paddingHorizontal: 12, minHeight: 46,
   },
@@ -302,10 +301,10 @@ const styles = StyleSheet.create({
   btnPrimaryText: { color: "#ffffff", fontSize: 15, fontWeight: "800", letterSpacing: 0.3 },
   termsNote: {
     flexDirection: "row", alignItems: "center", gap: 5,
-    backgroundColor: "rgba(255,255,255,0.03)", borderRadius: THEME.radii.sm, padding: 8,
+    backgroundColor: THEME.colors.subtleBg, borderRadius: THEME.radii.sm, padding: 8,
   },
   termsText: { flex: 1, fontSize: 11, color: THEME.colors.textMuted },
   footer: { flexDirection: "row", alignItems: "center", marginBottom: 24 },
   footerText: { fontSize: 13, color: THEME.colors.textMuted },
   footerLink: { fontSize: 13, fontWeight: "700", color: THEME.colors.primary },
-})
+}))

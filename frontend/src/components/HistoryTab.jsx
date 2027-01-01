@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl } from 'react-native'
+import { View, Text, ScrollView, TouchableOpacity, RefreshControl } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { THEME } from '../theme'
+import { THEME, createThemedStyles } from '../theme'
 import { fetchSessions } from '../api'
 
 function pad(n) { return String(n).padStart(2, '0') }
@@ -25,8 +25,8 @@ function formatDate(iso) {
 function StatusBadge({ status }) {
   const map = {
     running:   { label: 'Running',   bg: 'rgba(16,185,129,0.12)', border: 'rgba(16,185,129,0.3)', color: THEME.colors.primary },
-    stopped:   { label: 'Stopped',   bg: 'rgba(239,68,68,0.1)',   border: 'rgba(239,68,68,0.3)',  color: '#f87171' },
-    completed: { label: 'Completed', bg: 'rgba(59,130,246,0.1)',  border: 'rgba(59,130,246,0.3)', color: '#60a5fa' },
+    stopped:   { label: 'Stopped',   bg: 'rgba(239,68,68,0.1)',   border: 'rgba(239,68,68,0.3)',  color: THEME.colors.danger },
+    completed: { label: 'Completed', bg: 'rgba(59,130,246,0.1)',  border: 'rgba(59,130,246,0.3)', color: THEME.colors.info },
   }
   const s = map[status] || map.stopped
   return (
@@ -36,10 +36,10 @@ function StatusBadge({ status }) {
   )
 }
 
-const bdgStyles = StyleSheet.create({
+const bdgStyles = createThemedStyles(() => ({
   badge: { borderRadius: THEME.radii.full, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 3 },
   text: { fontSize: 10, fontWeight: '700', letterSpacing: 0.3 },
-})
+}))
 
 function ProductIcon({ product }) {
   const icons = {
@@ -63,9 +63,9 @@ function ProductIcon({ product }) {
   )
 }
 
-const piStyles = StyleSheet.create({
+const piStyles = createThemedStyles(() => ({
   box: { width: 44, height: 44, borderRadius: THEME.radii.md, alignItems: 'center', justifyContent: 'center' },
-})
+}))
 
 function SessionCard({ session }) {
   const elapsedMin = Math.floor(session.elapsedMs / 60000)
@@ -132,7 +132,7 @@ function SessionCard({ session }) {
   )
 }
 
-const scStyles = StyleSheet.create({
+const scStyles = createThemedStyles(() => ({
   card: {
     backgroundColor: THEME.colors.card, borderRadius: THEME.radii.lg,
     borderWidth: 1, borderColor: THEME.colors.cardBorder, padding: 16, marginBottom: 12,
@@ -150,7 +150,7 @@ const scStyles = StyleSheet.create({
   footer: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   footerText: { fontSize: 10, color: THEME.colors.textMuted },
   footerSep: { fontSize: 10, color: THEME.colors.textMuted },
-})
+}))
 
 export function HistoryTab({ refreshKey }) {
   const [sessions, setSessions] = useState([])
@@ -239,7 +239,7 @@ export function HistoryTab({ refreshKey }) {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   container: { flex: 1, backgroundColor: THEME.colors.bg },
   content: { padding: 16, paddingBottom: 40, maxWidth: 720, width: '100%', alignSelf: 'center' },
   header: { marginBottom: 18 },
@@ -260,4 +260,4 @@ const styles = StyleSheet.create({
   emptyTitle: { fontSize: 16, fontWeight: '700', color: THEME.colors.textSecondary },
   emptySubtitle: { fontSize: 12, color: THEME.colors.textMuted, textAlign: 'center' },
   sectionTitle: { fontSize: 12, fontWeight: '700', color: THEME.colors.textSecondary, letterSpacing: 0.5, marginBottom: 10, marginTop: 4 },
-})
+}))

@@ -1,13 +1,12 @@
-﻿import React, { useState } from "react"
+import React, { useState } from "react"
 import {
-  View, Text, TextInput, TouchableOpacity, StyleSheet,
-  ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform,
+  View, Text, TextInput, TouchableOpacity, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform,
 } from "react-native"
 import { Ionicons } from "@expo/vector-icons"
-import { THEME } from "../theme"
+import { THEME, createThemedStyles } from "../theme"
 import { loginUser } from "../api"
 
-export function LoginScreen({ onLoginSuccess, onGoToSignup }) {
+export function LoginScreen({ onLoginSuccess, onGoToSignup, themeMode = "dark", onThemeChange }) {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
@@ -47,8 +46,46 @@ export function LoginScreen({ onLoginSuccess, onGoToSignup }) {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.brandSection}>
-          <View style={styles.logoBadge}>
-            <Ionicons name="sunny" size={36} color={THEME.colors.solar} />
+          <View style={styles.brandTopRow}>
+            <View style={styles.logoBadge}>
+              <Ionicons name="sunny" size={36} color={THEME.colors.solar} />
+            </View>
+            <View style={styles.themeToggle} accessibilityRole="radiogroup" accessibilityLabel="Color theme">
+              <TouchableOpacity
+                style={[styles.themeOption, themeMode === "dark" && styles.themeOptionActive]}
+                onPress={() => onThemeChange && onThemeChange("dark")}
+                activeOpacity={0.75}
+                accessibilityRole="button"
+                accessibilityLabel="Use dark theme"
+                accessibilityState={{ selected: themeMode === "dark" }}
+              >
+                <Ionicons
+                  name="moon-outline"
+                  size={13}
+                  color={themeMode === "dark" ? THEME.colors.primary : THEME.colors.textMuted}
+                />
+                <Text style={[styles.themeOptionText, themeMode === "dark" && styles.themeOptionTextActive]}>
+                  Dark
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.themeOption, themeMode === "light" && styles.themeOptionActive]}
+                onPress={() => onThemeChange && onThemeChange("light")}
+                activeOpacity={0.75}
+                accessibilityRole="button"
+                accessibilityLabel="Use light theme"
+                accessibilityState={{ selected: themeMode === "light" }}
+              >
+                <Ionicons
+                  name="sunny-outline"
+                  size={13}
+                  color={themeMode === "light" ? THEME.colors.primary : THEME.colors.textMuted}
+                />
+                <Text style={[styles.themeOptionText, themeMode === "light" && styles.themeOptionTextActive]}>
+                  Light
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
           <Text style={styles.brandName}>DrySense</Text>
           <Text style={styles.brandTagline}>Solar Dehydrator Telemetry</Text>
@@ -134,16 +171,6 @@ export function LoginScreen({ onLoginSuccess, onGoToSignup }) {
               </>
             )}
           </TouchableOpacity>
-
-          <View style={styles.demoHint}>
-            <Ionicons name="information-circle-outline" size={13} color={THEME.colors.textMuted} />
-            <Text style={styles.demoHintText}>
-              {"Demo: "}
-              <Text style={styles.demoHintValue}>admin@drysense.io</Text>
-              {" / "}
-              <Text style={styles.demoHintValue}>drysense123</Text>
-            </Text>
-          </View>
         </View>
 
         <View style={styles.footer}>
@@ -162,7 +189,7 @@ export function LoginScreen({ onLoginSuccess, onGoToSignup }) {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   keyboardView: { flex: 1, backgroundColor: THEME.colors.bg },
   container: { flex: 1, backgroundColor: THEME.colors.bg },
   content: {
@@ -170,12 +197,35 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20, paddingVertical: 48,
   },
   brandSection: { alignItems: "center", marginBottom: 28, width: "100%", maxWidth: 420 },
+  brandTopRow: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center",
+    gap: 12, marginBottom: 14,
+  },
   logoBadge: {
     width: 72, height: 72, borderRadius: 20,
     backgroundColor: "rgba(245, 158, 11, 0.12)",
     borderWidth: 1.5, borderColor: "rgba(245, 158, 11, 0.35)",
-    alignItems: "center", justifyContent: "center", marginBottom: 14,
+    alignItems: "center", justifyContent: "center",
   },
+  themeToggle: {
+    flexDirection: "row", alignItems: "center", gap: 2,
+    backgroundColor: THEME.colors.subtleBg,
+    borderWidth: 1, borderColor: THEME.colors.cardBorder,
+    borderRadius: THEME.radii.full, padding: 3,
+  },
+  themeOption: {
+    flexDirection: "row", alignItems: "center", gap: 4,
+    paddingHorizontal: 9, paddingVertical: 5,
+    borderRadius: THEME.radii.full,
+    borderWidth: 1, borderColor: "transparent",
+    cursor: Platform.OS === "web" ? "pointer" : undefined,
+  },
+  themeOptionActive: {
+    backgroundColor: THEME.colors.card,
+    borderColor: THEME.colors.primary,
+  },
+  themeOptionText: { fontSize: 11, fontWeight: "600", color: THEME.colors.textMuted },
+  themeOptionTextActive: { color: THEME.colors.primary, fontWeight: "700" },
   brandName: { fontSize: 30, fontWeight: "900", color: THEME.colors.textPrimary, letterSpacing: 0.5 },
   brandTagline: { fontSize: 12, color: THEME.colors.textMuted, marginTop: 4, letterSpacing: 0.5 },
   dividerRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 24, width: "100%" },
@@ -194,7 +244,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(239, 68, 68, 0.3)", borderRadius: THEME.radii.md,
     padding: 10, marginBottom: 16,
   },
-  errorText: { flex: 1, fontSize: 12, color: "#fca5a5", fontWeight: "500" },
+  errorText: { flex: 1, fontSize: 12, color: THEME.colors.dangerText, fontWeight: "500" },
   fieldGroup: { marginBottom: 14 },
   fieldLabel: {
     fontSize: 10, fontWeight: "700", color: THEME.colors.textSecondary,
@@ -202,7 +252,7 @@ const styles = StyleSheet.create({
   },
   inputWrap: {
     flexDirection: "row", alignItems: "center",
-    backgroundColor: "rgba(0,0,0,0.3)", borderWidth: 1.5,
+    backgroundColor: THEME.colors.inputBg, borderWidth: 1.5,
     borderColor: THEME.colors.cardBorder, borderRadius: THEME.radii.md,
     paddingHorizontal: 12, minHeight: 46,
   },
@@ -213,20 +263,14 @@ const styles = StyleSheet.create({
   btnPrimary: {
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
     backgroundColor: THEME.colors.primary, borderRadius: THEME.radii.md,
-    paddingVertical: 14, marginTop: 6, marginBottom: 14,
+    paddingVertical: 14, marginTop: 6,
   },
   btnDisabled: { opacity: 0.65 },
   btnPrimaryText: { color: "#ffffff", fontSize: 15, fontWeight: "800", letterSpacing: 0.3 },
-  demoHint: {
-    flexDirection: "row", alignItems: "center", gap: 5,
-    backgroundColor: "rgba(255,255,255,0.03)", borderRadius: THEME.radii.sm, padding: 8,
-  },
-  demoHintText: { fontSize: 11, color: THEME.colors.textMuted },
-  demoHintValue: { color: THEME.colors.primaryLight, fontWeight: "700" },
   footer: { flexDirection: "row", alignItems: "center", marginBottom: 24 },
   footerText: { fontSize: 13, color: THEME.colors.textMuted },
   footerLink: { fontSize: 13, fontWeight: "700", color: THEME.colors.primary },
   versionBadge: { flexDirection: "row", alignItems: "center", gap: 6, opacity: 0.5 },
   statusDot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: THEME.colors.primary },
   versionText: { fontSize: 10, color: THEME.colors.textMuted },
-})
+}))

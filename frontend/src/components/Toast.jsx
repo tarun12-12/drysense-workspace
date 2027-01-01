@@ -1,7 +1,7 @@
 import React from 'react'
-import { View, Text, StyleSheet } from 'react-native'
+import { View, Text } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { THEME } from '../theme'
+import { THEME, createThemedStyles } from '../theme'
 
 export function Toast({ toast }) {
   if (!toast) return null
@@ -20,7 +20,7 @@ export function Toast({ toast }) {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   toastContainer: {
     position: 'absolute',
     top: 60,
@@ -41,11 +41,11 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   successToast: {
-    backgroundColor: '#0f291e',
+    backgroundColor: THEME.colors.toastSuccessBg,
     borderColor: 'rgba(16, 185, 129, 0.4)',
   },
   errorToast: {
-    backgroundColor: '#2e1214',
+    backgroundColor: THEME.colors.toastErrorBg,
     borderColor: 'rgba(239, 68, 68, 0.4)',
   },
   toastText: {
@@ -53,4 +53,4 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
   },
-})
+}))

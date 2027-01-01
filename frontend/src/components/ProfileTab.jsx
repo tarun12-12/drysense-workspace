@@ -1,7 +1,7 @@
 import React from 'react'
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native'
+import { View, Text, TouchableOpacity, ScrollView } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { THEME } from '../theme'
+import { THEME, createThemedStyles } from '../theme'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
@@ -133,7 +133,7 @@ export function ProfileTab({ user, onLogout, onOpenSettings }) {
         accessibilityRole="button"
         accessibilityLabel="Sign out of DrySense"
       >
-        <Ionicons name="log-out-outline" size={18} color="#fca5a5" />
+        <Ionicons name="log-out-outline" size={18} color={THEME.colors.dangerText} />
         <Text style={styles.signOutText}>Sign out</Text>
       </TouchableOpacity>
 
@@ -142,7 +142,7 @@ export function ProfileTab({ user, onLogout, onOpenSettings }) {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   container: {
     flex: 1,
     backgroundColor: THEME.colors.bg,
@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
   },
   detailRowBorder: {
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(28, 45, 74, 0.7)',
+    borderBottomColor: THEME.colors.cardBorder,
   },
   detailIcon: {
     marginRight: 10,
@@ -290,13 +290,13 @@ const styles = StyleSheet.create({
   },
   linkRowBorder: {
     borderTopWidth: 1,
-    borderTopColor: 'rgba(28, 45, 74, 0.7)',
+    borderTopColor: THEME.colors.cardBorder,
   },
   linkIcon: {
     width: 36,
     height: 36,
     borderRadius: THEME.radii.md,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: THEME.colors.subtleBg,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -328,7 +328,7 @@ const styles = StyleSheet.create({
   signOutText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#fca5a5',
+    color: THEME.colors.dangerText,
   },
   footer: {
     textAlign: 'center',
@@ -336,4 +336,4 @@ const styles = StyleSheet.create({
     color: THEME.colors.textMuted,
     marginTop: 14,
   },
-})
+}))

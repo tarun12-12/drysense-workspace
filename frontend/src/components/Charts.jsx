@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { View, Text, TouchableOpacity, StyleSheet, Dimensions } from 'react-native'
+import { View, Text, TouchableOpacity, Dimensions } from 'react-native'
 import Svg, {
   Path,
   Line,
@@ -12,7 +12,7 @@ import Svg, {
   G,
   Polyline,
 } from 'react-native-svg'
-import { THEME } from '../theme'
+import { THEME, createThemedStyles } from '../theme'
 
 export function MiniTrendChart({
   type = 'Metric',
@@ -64,7 +64,7 @@ export function MiniTrendChart({
               x2={width - padX}
               y1={y}
               y2={y}
-              stroke="rgba(255,255,255,0.06)"
+              stroke={THEME.colors.subtleBgStrong}
               strokeDasharray="3 3"
               strokeWidth="1"
             />
@@ -178,7 +178,7 @@ export function DetailedTelemetryChart({ readings = [], targetMoisture = 12 }) {
                 key={key}
                 style={[
                   styles.seriesButton,
-                  isSelected && { borderColor: meta.color, backgroundColor: 'rgba(255,255,255,0.06)' },
+                  isSelected && { borderColor: meta.color, backgroundColor: THEME.colors.subtleBgStrong },
                 ]}
                 onPress={() => setActiveSeries(key)}
                 activeOpacity={0.7}
@@ -221,7 +221,7 @@ export function DetailedTelemetryChart({ readings = [], targetMoisture = 12 }) {
                   x2={chartWidth - padRight}
                   y1={y}
                   y2={y}
-                  stroke="rgba(255,255,255,0.07)"
+                  stroke={THEME.colors.subtleBgStrong}
                   strokeDasharray="3 3"
                   strokeWidth="1"
                 />
@@ -377,7 +377,7 @@ export function SensorTimeChart({ readings = [] }) {
                 key={key}
                 style={[
                   styles.seriesButton,
-                  isSelected && { borderColor: meta.color, backgroundColor: 'rgba(255,255,255,0.06)' },
+                  isSelected && { borderColor: meta.color, backgroundColor: THEME.colors.subtleBgStrong },
                 ]}
                 onPress={() => setActiveSeries(key)}
                 activeOpacity={0.7}
@@ -420,7 +420,7 @@ export function SensorTimeChart({ readings = [] }) {
                   x2={chartWidth - padRight}
                   y1={y}
                   y2={y}
-                  stroke="rgba(255,255,255,0.07)"
+                  stroke={THEME.colors.subtleBgStrong}
                   strokeDasharray="3 3"
                   strokeWidth="1"
                 />
@@ -487,7 +487,7 @@ export function SensorTimeChart({ readings = [] }) {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   miniChartContainer: {
     marginTop: 6,
     alignItems: 'center',
@@ -543,7 +543,7 @@ const styles = StyleSheet.create({
     borderRadius: THEME.radii.full,
     borderWidth: 1,
     borderColor: THEME.colors.cardBorder,
-    backgroundColor: 'rgba(255,255,255,0.02)',
+    backgroundColor: THEME.colors.subtleBg,
   },
   seriesDot: {
     width: 7,
@@ -574,4 +574,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
   },
-})
+}))
