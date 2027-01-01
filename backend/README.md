@@ -78,8 +78,22 @@ Notes for the free plan:
   ESP32 polling keeps it awake while a session is running; a free uptime
   monitor (e.g. cron-job.org / UptimeRobot) pinging `/api/health` every
   10 min keeps it warm.
-- Auth users and sessions are **in-memory** (prototype); they reset when the
-  instance restarts or spins down. Sensor readings are persisted in MongoDB.
+- Users (`users` collection) and sensor readings are persisted in MongoDB. If
+  MongoDB is unavailable, auth falls back to an in-memory admin account.
+  Drying sessions are still in memory and reset when the instance restarts.
+- Auth endpoints: `POST /api/auth/signup`, `POST /api/auth/login`,
+  `POST /api/auth/google` (Google OAuth access/ID token), and
+  `POST /api/auth/forgot-password` + `POST /api/auth/reset-password`
+  (emailed 6-digit code, 15 min expiry).
+- Auth env vars (all optional, set on the Render service):
+  - `GOOGLE_CLIENT_ID` — OAuth Web client ID used to verify Google tokens
+    (frontend static site also needs `EXPO_PUBLIC_GOOGLE_CLIENT_ID` with the
+    same value at build time).
+  - Password reset email: `RESEND_API_KEY` (+ `RESEND_FROM`/`MAIL_FROM`) **or**
+    `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`,
+    `MAIL_FROM`.
+  - `AUTH_DEBUG_CODES=1` — local development only; returns reset codes in the
+    API response instead of emailing them.
 
 ## Firmware (ESP32) with the cloud backend
 

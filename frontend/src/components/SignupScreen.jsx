@@ -1,11 +1,13 @@
-import React, { useState } from "react"
+import React, { useState, useEffect } from "react"
 import {
   View, Text, TextInput, TouchableOpacity, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform,
 } from "react-native"
 import { Ionicons } from "@expo/vector-icons"
 import { THEME, createThemedStyles } from "../theme"
-import { signupUser } from "../api"
+import { signupUser, loginWithGoogle } from "../api"
+import { getGoogleAccessToken, preloadGoogleScript } from "../googleAuth"
 import { ThemeToggle } from "./ThemeToggle"
+import { GoogleAuthButton } from "./GoogleAuthButton"
 
 export function SignupScreen({ onSignupSuccess, onGoToLogin, themeMode = "dark", onThemeChange }) {
   const [name, setName] = useState("")
@@ -20,6 +22,29 @@ export function SignupScreen({ onSignupSuccess, onGoToLogin, themeMode = "dark",
   const [emailFocused, setEmailFocused] = useState(false)
   const [passwordFocused, setPasswordFocused] = useState(false)
   const [confirmFocused, setConfirmFocused] = useState(false)
+  const [googleLoading, setGoogleLoading] = useState(false)
+
+  useEffect(() => {
+    preloadGoogleScript()
+  }, [])
+
+  const handleGoogle = async () => {
+    setError("")
+    setGoogleLoading(true)
+    try {
+      const accessToken = await getGoogleAccessToken()
+      const res = await loginWithGoogle(accessToken)
+      if (res.success) {
+        onSignupSuccess(res.user)
+      } else {
+        setError(res.error || "Google sign-up failed. Please try again.")
+      }
+    } catch (e) {
+      setError(e?.message || "Google sign-up failed. Please try again.")
+    } finally {
+      setGoogleLoading(false)
+    }
+  }
 
   const handleSignup = async () => {
     setError("")
@@ -224,6 +249,22 @@ export function SignupScreen({ onSignupSuccess, onGoToLogin, themeMode = "dark",
             )}
           </TouchableOpacity>
 
+          <View style={styles.orRow}>
+            <View style={styles.orLine} />
+            <Text style={styles.orText}>or</Text>
+            <View style={styles.orLine} />
+          </View>
+
+          <GoogleAuthButton
+            label="Sign up with Google"
+            onPress={handleGoogle}
+            loading={googleLoading}
+            disabled={isLoading}
+          />
+          <Text style={styles.googleHelper}>
+            Creates your account with your Google email, or signs you in if it already exists
+          </Text>
+
           <View style={styles.termsNote}>
             <Ionicons name="lock-closed-outline" size={12} color={THEME.colors.textMuted} />
             <Text style={styles.termsText}>
@@ -308,6 +349,10 @@ const styles = createThemedStyles(() => ({
   },
   btnDisabled: { opacity: 0.65 },
   btnPrimaryText: { color: "#ffffff", fontSize: 15, fontWeight: "800", letterSpacing: 0.3 },
+  orRow: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 12 },
+  orLine: { flex: 1, height: 1, backgroundColor: THEME.colors.cardBorder },
+  orText: { fontSize: 11, color: THEME.colors.textMuted, fontWeight: "600" },
+  googleHelper: { fontSize: 11, color: THEME.colors.textMuted, textAlign: "center", marginTop: 10, marginBottom: 14, lineHeight: 15 },
   termsNote: {
     flexDirection: "row", alignItems: "center", gap: 5,
     backgroundColor: THEME.colors.subtleBg, borderRadius: THEME.radii.sm, padding: 8,

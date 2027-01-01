@@ -1,7 +1,10 @@
-import { randomUUID } from 'node:crypto'
+import {
+  randomUUID, randomBytes, randomInt, scryptSync, timingSafeEqual, createHash,
+} from 'node:crypto'
 import { createServer } from 'node:http'
 import { URL } from 'node:url'
-import { connectMongo, SensorReading, getMongoState } from './db.js'
+import nodemailer from 'nodemailer'
+import { connectMongo, SensorReading, User, PasswordReset, getMongoState } from './db.js'
 
 const port = Number(process.env.PORT || 4000)
 
@@ -36,17 +39,296 @@ function analyzeProduct(product, moistureLevel = 'Medium Moisture') {
   }
 }
 
-// ── Auth store ───────────────────────────────────────────────────────────────
-const users = [
-  {
-    id: 'user-demo-001',
-    name: 'Admin',
-    email: 'admin@drysense.io',
-    password: 'drysense123',
-    role: 'admin',
-    createdAt: '2026-01-01T00:00:00.000Z',
-  },
-]
+// ── Auth store (MongoDB when connected, in-memory fallback otherwise) ────────
+const memoryUsers = []
+const memoryResets = new Map() // email -> { codeHash, attempts, expiresAt }
+let mongoSeeded = false
+const RESET_TTL_MS = 15 * 60 * 1000
+const DEBUG_CODES = ['1', 'true', 'yes'].includes(String(process.env.AUTH_DEBUG_CODES || '').toLowerCase())
+const mongoReady = () => getMongoState() === 'connected'
+
+function hashPassword(password) {
+  const salt = randomBytes(16).toString('hex')
+  const hash = scryptSync(String(password), salt, 64).toString('hex')
+  return `scrypt$${salt}$${hash}`
+}
+
+function verifyPassword(password, stored) {
+  if (!stored || !stored.startsWith('scrypt$')) return false
+  const [, salt, hash] = stored.split('$')
+  try {
+    const expected = Buffer.from(hash, 'hex')
+    const actual = scryptSync(String(password), salt, 64)
+    return expected.length === actual.length && timingSafeEqual(expected, actual)
+  } catch (_) {
+    return false
+  }
+}
+
+function publicUser(u) {
+  return {
+    id: u.id,
+    name: u.name,
+    email: u.email,
+    role: u.role || 'operator',
+    provider: u.provider || 'local',
+    createdAt: typeof u.createdAt === 'string' ? u.createdAt : new Date(u.createdAt || Date.now()).toISOString(),
+  }
+}
+
+async function ensureSeedAdmin() {
+  const adminEmail = 'admin@drysense.io'
+  if (mongoReady()) {
+    if (mongoSeeded) return
+    try {
+      const existing = await User.findOne({ email: adminEmail }).lean()
+      if (!existing) {
+        await User.create({
+          id: 'user-demo-001',
+          name: 'Admin',
+          email: adminEmail,
+          passwordHash: hashPassword('drysense123'),
+          provider: 'local',
+          role: 'admin',
+          createdAt: new Date('2026-01-01T00:00:00.000Z'),
+        })
+      }
+      mongoSeeded = true
+    } catch (e) {
+      if (e?.code !== 11000) console.error('[auth] seed admin failed:', e.message)
+    }
+    return
+  }
+  if (!memoryUsers.find((u) => u.email === adminEmail)) {
+    memoryUsers.push({
+      id: 'user-demo-001',
+      name: 'Admin',
+      email: adminEmail,
+      passwordHash: hashPassword('drysense123'),
+      provider: 'local',
+      role: 'admin',
+      createdAt: '2026-01-01T00:00:00.000Z',
+    })
+  }
+}
+
+async function findUserByEmail(email) {
+  const e = String(email || '').trim().toLowerCase()
+  if (!e) return null
+  if (mongoReady()) return User.findOne({ email: e }).lean()
+  return memoryUsers.find((u) => u.email === e) || null
+}
+
+async function createUser({ name, email, passwordHash = null, provider = 'local', role = 'operator' }) {
+  const doc = {
+    id: randomUUID(),
+    name,
+    email: String(email).trim().toLowerCase(),
+    passwordHash,
+    provider,
+    role,
+    createdAt: new Date().toISOString(),
+  }
+  if (mongoReady()) {
+    const created = await User.create(doc)
+    return created.toObject()
+  }
+  memoryUsers.push(doc)
+  return doc
+}
+
+async function updateUserPassword(email, passwordHash) {
+  const e = String(email).trim().toLowerCase()
+  if (mongoReady()) {
+    await User.updateOne({ email: e }, { $set: { passwordHash } })
+    return
+  }
+  const u = memoryUsers.find((x) => x.email === e)
+  if (u) u.passwordHash = passwordHash
+}
+
+// ── Password reset codes ────────────────────────────────────────────────────
+const hashCode = (code) => createHash('sha256').update(String(code)).digest('hex')
+
+async function saveResetCode(email, code, ttlMs) {
+  const codeHash = hashCode(code)
+  const expiresAt = new Date(Date.now() + ttlMs)
+  if (mongoReady()) {
+    await PasswordReset.deleteMany({ email })
+    await PasswordReset.create({ email, codeHash, attempts: 0, expiresAt })
+  } else {
+    memoryResets.set(email, { codeHash, attempts: 0, expiresAt: expiresAt.getTime() })
+  }
+}
+
+async function consumeResetCode(email, code) {
+  const codeHash = hashCode(code)
+  if (mongoReady()) {
+    const rec = await PasswordReset.findOne({ email }).sort({ createdAt: -1 })
+    if (!rec) return { ok: false, error: 'No reset code found for this email. Please request a new one.' }
+    if (rec.expiresAt.getTime() < Date.now()) {
+      await PasswordReset.deleteMany({ email })
+      return { ok: false, error: 'This reset code has expired. Please request a new one.' }
+    }
+    if (rec.attempts >= 5) {
+      await PasswordReset.deleteMany({ email })
+      return { ok: false, error: 'Too many incorrect attempts. Please request a new code.' }
+    }
+    if (rec.codeHash !== codeHash) {
+      rec.attempts += 1
+      await rec.save()
+      return { ok: false, error: 'Incorrect reset code.' }
+    }
+    await PasswordReset.deleteMany({ email })
+    return { ok: true }
+  }
+  const rec = memoryResets.get(email)
+  if (!rec) return { ok: false, error: 'No reset code found for this email. Please request a new one.' }
+  if (rec.expiresAt < Date.now()) {
+    memoryResets.delete(email)
+    return { ok: false, error: 'This reset code has expired. Please request a new one.' }
+  }
+  if (rec.attempts >= 5) {
+    memoryResets.delete(email)
+    return { ok: false, error: 'Too many incorrect attempts. Please request a new code.' }
+  }
+  if (rec.codeHash !== codeHash) {
+    rec.attempts += 1
+    return { ok: false, error: 'Incorrect reset code.' }
+  }
+  memoryResets.delete(email)
+  return { ok: true }
+}
+
+// ── Email delivery (Resend API or SMTP via nodemailer) ──────────────────────
+function getMailConfig() {
+  if (process.env.RESEND_API_KEY) return { type: 'resend' }
+  if (process.env.SMTP_HOST) return { type: 'smtp' }
+  return null
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+}
+
+async function sendResetEmail({ to, name, code }) {
+  const from = process.env.MAIL_FROM || process.env.SMTP_FROM || process.env.RESEND_FROM || 'DrySense <onboarding@resend.dev>'
+  const subject = 'Your DrySense password reset code'
+  const text = `Hi ${name || 'there'},\n\nYour DrySense password reset code is ${code}.\nIt expires in 15 minutes.\n\nIf you did not request a password reset, you can ignore this email.\n\n— DrySense`
+  const html = `<p>Hi ${escapeHtml(name || 'there')},</p><p>Your DrySense password reset code is <b style="font-size:20px;letter-spacing:3px">${code}</b>.</p><p>It expires in 15 minutes.</p><p>If you did not request a password reset, you can ignore this email.</p><p>— DrySense</p>`
+
+  if (process.env.RESEND_API_KEY) {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      },
+      body: JSON.stringify({
+        from: process.env.RESEND_FROM || from,
+        to: [to],
+        subject,
+        text,
+        html,
+      }),
+    })
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}))
+      throw new Error(data.message || `Resend API error (${res.status})`)
+    }
+    return
+  }
+
+  const port = Number(process.env.SMTP_PORT || 587)
+  const transporter = nodemailer.createTransport({
+    host: process.env.SMTP_HOST,
+    port,
+    secure: process.env.SMTP_SECURE ? process.env.SMTP_SECURE === 'true' : port === 465,
+    auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
+  })
+  await transporter.sendMail({ from, to, subject, text, html })
+}
+
+// ── Google token verification (OAuth2 access token or ID token) ─────────────
+async function verifyGoogleAuth({ accessToken, credential }) {
+  const expectedAud = String(process.env.GOOGLE_CLIENT_ID || '').trim()
+  if (!expectedAud) {
+    const e = new Error('Google sign-in is not configured on the server yet (set GOOGLE_CLIENT_ID).')
+    e.status = 503
+    throw e
+  }
+
+  if (credential) {
+    const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`)
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok || !data.email) {
+      const e = new Error('Invalid Google sign-in token. Please try again.')
+      e.status = 401
+      throw e
+    }
+    if (String(data.email_verified) !== 'true') {
+      const e = new Error('Your Google email address is not verified.')
+      e.status = 401
+      throw e
+    }
+    if (data.aud !== expectedAud) {
+      const e = new Error('Google sign-in token was issued for a different app.')
+      e.status = 401
+      throw e
+    }
+    return {
+      email: String(data.email).toLowerCase(),
+      name: data.name || String(data.email).split('@')[0],
+    }
+  }
+
+  if (accessToken) {
+    const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`)
+    const info = await res.json().catch(() => ({}))
+    if (!res.ok || !info.email) {
+      const e = new Error('Invalid Google sign-in token. Please try again.')
+      e.status = 401
+      throw e
+    }
+    if (String(info.email_verified) !== 'true' && String(info.email_verified) !== '1') {
+      const e = new Error('Your Google email address is not verified.')
+      e.status = 401
+      throw e
+    }
+    if (info.aud !== expectedAud) {
+      const e = new Error('Google sign-in token was issued for a different app.')
+      e.status = 401
+      throw e
+    }
+    let name = info.name || info.given_name || ''
+    if (!name) {
+      try {
+        const userRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        })
+        if (userRes.ok) {
+          const profile = await userRes.json()
+          name = profile.name || profile.given_name || ''
+          if (profile.email_verified === false) {
+            const e = new Error('Your Google email address is not verified.')
+            e.status = 401
+            throw e
+          }
+        }
+      } catch (e) {
+        if (e?.status) throw e
+      }
+    }
+    return {
+      email: String(info.email).toLowerCase(),
+      name: name || String(info.email).split('@')[0],
+    }
+  }
+
+  const e = new Error('Google access token is required')
+  e.status = 400
+  throw e
+}
 
 // ── Drying sessions store ────────────────────────────────────────────────────
 const sessions = []
@@ -122,27 +404,127 @@ async function handle(req, res) {
 
   // ── Auth ─────────────────────────────────────────────────────────────────
   if (req.method === 'POST' && url.pathname === '/api/auth/signup') {
+    await ensureSeedAdmin()
     const body = await readBody(req)
     const { name, email, password } = body
     if (!name || name.trim().length < 2) return err(res, 400, 'Name must be at least 2 characters')
     if (!email || !email.includes('@')) return err(res, 400, 'A valid email is required')
     if (!password || password.length < 6) return err(res, 400, 'Password must be at least 6 characters')
     const normalEmail = email.trim().toLowerCase()
-    if (users.find((u) => u.email === normalEmail)) return err(res, 409, 'An account with this email already exists')
-    const user = { id: randomUUID(), name: name.trim(), email: normalEmail, password, role: 'operator', createdAt: new Date().toISOString() }
-    users.push(user)
-    const { password: _p, ...safe } = user
-    return sendJson(res, 201, { user: safe })
+    if (await findUserByEmail(normalEmail)) return err(res, 409, 'An account with this email already exists')
+    try {
+      const user = await createUser({
+        name: name.trim(),
+        email: normalEmail,
+        passwordHash: hashPassword(password),
+        provider: 'local',
+        role: 'operator',
+      })
+      return sendJson(res, 201, { user: publicUser(user) })
+    } catch (e) {
+      if (e?.code === 11000) return err(res, 409, 'An account with this email already exists')
+      throw e
+    }
   }
 
   if (req.method === 'POST' && url.pathname === '/api/auth/login') {
+    await ensureSeedAdmin()
     const body = await readBody(req)
     const { email, password } = body
     if (!email || !password) return err(res, 400, 'email and password are required')
-    const u = users.find((u) => u.email === email.trim().toLowerCase() && u.password === password)
-    if (!u) return err(res, 401, 'Invalid email or password')
-    const { password: _p, ...safe } = u
-    return sendJson(res, 200, { user: safe })
+    const u = await findUserByEmail(email)
+    if (u && !u.passwordHash) {
+      return err(res, 401, 'This account uses Google sign-in. Continue with Google.')
+    }
+    if (!u || !verifyPassword(password, u.passwordHash)) {
+      return err(res, 401, 'Invalid email or password')
+    }
+    return sendJson(res, 200, { user: publicUser(u) })
+  }
+
+  // Google sign-in / sign-up: verifies the Google OAuth token and finds or
+  // creates the DrySense account for that verified email address.
+  if (req.method === 'POST' && url.pathname === '/api/auth/google') {
+    await ensureSeedAdmin()
+    const body = await readBody(req)
+    try {
+      const profile = await verifyGoogleAuth({ accessToken: body.accessToken, credential: body.credential })
+      let user = await findUserByEmail(profile.email)
+      if (!user) {
+        try {
+          user = await createUser({
+            name: profile.name || profile.email.split('@')[0],
+            email: profile.email,
+            passwordHash: null,
+            provider: 'google',
+            role: 'operator',
+          })
+        } catch (e) {
+          if (e?.code === 11000) user = await findUserByEmail(profile.email)
+          else throw e
+        }
+      }
+      if (!user) return err(res, 500, 'Could not create your account. Please try again.')
+      return sendJson(res, 200, { user: publicUser(user) })
+    } catch (e) {
+      return err(res, e.status || 401, e.message || 'Google sign-in failed. Please try again.')
+    }
+  }
+
+  // Request a password reset code by email. Always replies generically so the
+  // endpoint cannot be used to discover which emails have accounts.
+  if (req.method === 'POST' && url.pathname === '/api/auth/forgot-password') {
+    await ensureSeedAdmin()
+    const body = await readBody(req)
+    const email = String(body.email || '').trim().toLowerCase()
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return err(res, 400, 'A valid email address is required')
+    }
+    const mailConfig = getMailConfig()
+    if (!mailConfig && !DEBUG_CODES) {
+      return err(res, 503, 'Password reset email is not configured on the server yet. Add SMTP_* or RESEND_API_KEY to the backend environment.')
+    }
+    const user = await findUserByEmail(email)
+    let devCode
+    if (user) {
+      const code = String(randomInt(0, 1000000)).padStart(6, '0')
+      await saveResetCode(email, code, RESET_TTL_MS)
+      if (DEBUG_CODES) {
+        devCode = code
+        console.log(`[auth] password reset code for ${email}: ${code}`)
+      }
+      if (mailConfig) {
+        try {
+          await sendResetEmail({ to: email, name: user.name, code })
+        } catch (e) {
+          console.error('[auth] reset email failed:', e.message)
+          return err(res, 502, 'Could not send the reset email right now. Please try again later.')
+        }
+      }
+    }
+    return sendJson(res, 200, {
+      ok: true,
+      message: 'If an account exists for that email, a 6-digit reset code has been sent.',
+      ...(devCode ? { devCode } : {}),
+    })
+  }
+
+  // Complete a password reset with the emailed 6-digit code.
+  if (req.method === 'POST' && url.pathname === '/api/auth/reset-password') {
+    await ensureSeedAdmin()
+    const body = await readBody(req)
+    const email = String(body.email || '').trim().toLowerCase()
+    const code = String(body.code || '').trim()
+    const newPassword = String(body.newPassword || '')
+    if (!email || !code) return err(res, 400, 'Email and reset code are required')
+    if (!/^\d{6}$/.test(code)) return err(res, 400, 'Reset code must be 6 digits')
+    if (newPassword.length < 6) return err(res, 400, 'New password must be at least 6 characters')
+    const user = await findUserByEmail(email)
+    if (!user) return err(res, 400, 'Invalid email or reset code')
+    const check = await consumeResetCode(email, code)
+    if (!check.ok) return err(res, 400, check.error)
+    await updateUserPassword(email, hashPassword(newPassword))
+    return sendJson(res, 200, { ok: true })
   }
 
   // ── AI Analysis endpoint ──────────────────────────────────────────────────
@@ -328,5 +710,6 @@ createServer((req, res) => {
   console.log(`DrySense backend listening on http://localhost:${port}`)
 })
 
-// Connect to MongoDB (sensor storage) shortly after startup
-connectMongo()
+// Connect to MongoDB (sensor storage + user accounts) shortly after startup
+ensureSeedAdmin()
+connectMongo().then((ok) => { if (ok) ensureSeedAdmin() })

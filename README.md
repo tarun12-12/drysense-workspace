@@ -79,8 +79,35 @@ to `/api/sensor/data` and polls `/api/device/command` every 5 s.
   start. While a drying session is running the ESP32 polls keep it awake.
   For always-on demo readiness, ping `/api/health` every 10 min from a free
   uptime monitor (UptimeRobot / cron-job.org).
-- Users and sessions are stored in memory (prototype) and reset on restart;
-  sensor readings live in MongoDB Atlas (`sensor_readings` collection).
+- Users and sensor readings live in MongoDB Atlas (`users` and
+  `sensor_readings` collections). Drying sessions are still in memory and
+  reset on restart.
+
+## Google sign-in, password reset & auth environment
+
+The login/signup pages have **Continue with Google / Sign up with Google** and
+**Forgot password?** (emailed 6-digit reset code).
+
+**Google sign-in (required env vars):**
+
+1. Google Cloud Console -> APIs & Services -> Credentials -> Create OAuth
+   client ID -> **Web application**. Add authorized JavaScript origins:
+   `https://<your-frontend>.onrender.com` (and `http://localhost:8091` for
+   local testing).
+2. Backend (Render service env): `GOOGLE_CLIENT_ID=<client id>`.
+3. Frontend (Render static site env, build-time): `EXPO_PUBLIC_GOOGLE_CLIENT_ID=<same client id>`
+   then redeploy the static site so the value is baked into the web build.
+
+**Password reset email (choose one):**
+
+- Resend: `RESEND_API_KEY`, optional `RESEND_FROM` / `MAIL_FROM`.
+- SMTP (e.g. Gmail with an App Password): `SMTP_HOST`, `SMTP_PORT` (587),
+  `SMTP_USER`, `SMTP_PASS`, optional `MAIL_FROM`.
+
+Without either, the backend replies that reset email is not configured
+(`503`). For local development only, `AUTH_DEBUG_CODES=1` returns the reset
+code in the API response and the app fills it in automatically (never enable
+this on production). See `backend/.env.example`.
 
 ## Local development
 

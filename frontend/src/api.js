@@ -138,6 +138,61 @@ export async function signupUser(name, email, password) {
   }
 }
 
+// Sign in OR sign up with Google. `accessToken` comes from Google Identity
+// Services in the browser; the backend verifies it with Google before issuing
+// a DrySense account/user for that verified email.
+export async function loginWithGoogle(accessToken) {
+  try {
+    const ctrl = new AbortController()
+    const t = setTimeout(() => ctrl.abort(), 25000)
+    const res = await fetch(`${currentApiBase}/auth/google`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accessToken }), signal: ctrl.signal,
+    })
+    clearTimeout(t)
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) return { success: false, error: data.error || 'Google sign-in failed.' }
+    await AsyncStorage.setItem(AUTH_KEY, JSON.stringify(data.user))
+    return { success: true, user: data.user }
+  } catch (_) {
+    return { success: false, error: 'Could not reach the server. Please try again.' }
+  }
+}
+
+export async function forgotPassword(email) {
+  try {
+    const ctrl = new AbortController()
+    const t = setTimeout(() => ctrl.abort(), 25000)
+    const res = await fetch(`${currentApiBase}/auth/forgot-password`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }), signal: ctrl.signal,
+    })
+    clearTimeout(t)
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) return { success: false, error: data.error || 'Could not send the reset code.' }
+    return { success: true, message: data.message || 'Reset code sent.', devCode: data.devCode }
+  } catch (_) {
+    return { success: false, error: 'Could not reach the server. Please try again.' }
+  }
+}
+
+export async function resetPassword(email, code, newPassword) {
+  try {
+    const ctrl = new AbortController()
+    const t = setTimeout(() => ctrl.abort(), 25000)
+    const res = await fetch(`${currentApiBase}/auth/reset-password`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, code, newPassword }), signal: ctrl.signal,
+    })
+    clearTimeout(t)
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) return { success: false, error: data.error || 'Could not reset the password.' }
+    return { success: true }
+  } catch (_) {
+    return { success: false, error: 'Could not reach the server. Please try again.' }
+  }
+}
+
 export async function getCurrentUser() {
   try { const r = await AsyncStorage.getItem(AUTH_KEY); return r ? JSON.parse(r) : null } catch { return null }
 }

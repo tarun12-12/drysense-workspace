@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import mongoose from 'mongoose'
 import dotenv from 'dotenv'
 
@@ -17,6 +18,39 @@ sensorReadingSchema.index({ deviceId: 1, recordedAt: -1 })
 
 export const SensorReading =
   mongoose.models.SensorReading || mongoose.model('SensorReading', sensorReadingSchema)
+
+// ── User model (accounts for local + Google sign-in) ─────────────────────────
+const userSchema = new mongoose.Schema(
+  {
+    id: { type: String, default: randomUUID, unique: true },
+    name: { type: String, required: true },
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
+    passwordHash: { type: String, default: null },
+    provider: { type: String, default: 'local' }, // 'local' | 'google'
+    role: { type: String, default: 'operator' },
+    createdAt: { type: Date, default: Date.now },
+  },
+  { collection: 'users' },
+)
+
+export const User =
+  mongoose.models.User || mongoose.model('User', userSchema)
+
+// ── Password reset codes (6-digit code, hashed, TTL 15 min) ──────────────────
+const passwordResetSchema = new mongoose.Schema(
+  {
+    email: { type: String, required: true, lowercase: true, trim: true, index: true },
+    codeHash: { type: String, required: true },
+    attempts: { type: Number, default: 0 },
+    expiresAt: { type: Date, required: true },
+    createdAt: { type: Date, default: Date.now },
+  },
+  { collection: 'password_resets' },
+)
+passwordResetSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 })
+
+export const PasswordReset =
+  mongoose.models.PasswordReset || mongoose.model('PasswordReset', passwordResetSchema)
 
 let mongoState = 'disconnected'
 
