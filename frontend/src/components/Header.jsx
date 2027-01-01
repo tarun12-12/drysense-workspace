@@ -2,6 +2,7 @@ import React from 'react'
 import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { THEME, createThemedStyles } from '../theme'
+import { ThemeToggle } from './ThemeToggle'
 
 export function Header({
   activePage,
@@ -12,6 +13,8 @@ export function Header({
   user,
   onLogout,
   onOpenProfile,
+  themeMode,
+  onThemeChange,
 }) {
   return (
     <View style={styles.header}>
@@ -34,6 +37,8 @@ export function Header({
       </View>
 
       <View style={styles.right}>
+        <ThemeToggle compact themeMode={themeMode} onThemeChange={onThemeChange} />
+
         {activeCycle?.status === 'running' && (
           <View style={styles.liveCycleIndicator}>
             <View style={styles.pulseDot} />
@@ -101,6 +106,8 @@ const styles = createThemedStyles(() => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    flexShrink: 1,
+    minWidth: 0,
   },
   logoBadge: {
     width: 36,

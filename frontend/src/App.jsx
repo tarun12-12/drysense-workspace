@@ -104,6 +104,8 @@ export default function App() {
           <SignupScreen
             onSignupSuccess={(user) => setAuthUser(user)}
             onGoToLogin={() => setAuthScreen('login')}
+            themeMode={themeMode}
+            onThemeChange={handleThemeChange}
           />
         )}
       </SafeAreaView>
@@ -125,6 +127,8 @@ export default function App() {
         user={authUser}
         onLogout={handleLogout}
         onOpenProfile={() => setActivePage('Profile')}
+        themeMode={themeMode}
+        onThemeChange={handleThemeChange}
       />
 
       <View style={styles.content}>

@@ -5,8 +5,9 @@ import {
 import { Ionicons } from "@expo/vector-icons"
 import { THEME, createThemedStyles } from "../theme"
 import { signupUser } from "../api"
+import { ThemeToggle } from "./ThemeToggle"
 
-export function SignupScreen({ onSignupSuccess, onGoToLogin }) {
+export function SignupScreen({ onSignupSuccess, onGoToLogin, themeMode = "dark", onThemeChange }) {
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -51,6 +52,10 @@ export function SignupScreen({ onSignupSuccess, onGoToLogin }) {
       style={styles.keyboardView}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
+      {/* Theme selector — top right corner */}
+      <View style={styles.themeCorner}>
+        <ThemeToggle themeMode={themeMode} onThemeChange={onThemeChange} />
+      </View>
       <ScrollView
         style={styles.container}
         contentContainerStyle={styles.content}
@@ -240,6 +245,10 @@ export function SignupScreen({ onSignupSuccess, onGoToLogin }) {
 
 const styles = createThemedStyles(() => ({
   keyboardView: { flex: 1, backgroundColor: THEME.colors.bg },
+  themeCorner: {
+    position: "absolute", top: 16, right: 20, zIndex: 10,
+    alignItems: "flex-end",
+  },
   container: { flex: 1, backgroundColor: THEME.colors.bg },
   content: {
     flexGrow: 1, alignItems: "center", justifyContent: "center",

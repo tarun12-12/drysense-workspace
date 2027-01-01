@@ -5,6 +5,7 @@ import {
 import { Ionicons } from "@expo/vector-icons"
 import { THEME, createThemedStyles } from "../theme"
 import { loginUser } from "../api"
+import { ThemeToggle } from "./ThemeToggle"
 
 export function LoginScreen({ onLoginSuccess, onGoToSignup, themeMode = "dark", onThemeChange }) {
   const [email, setEmail] = useState("")
@@ -41,42 +42,7 @@ export function LoginScreen({ onLoginSuccess, onGoToSignup, themeMode = "dark", 
     >
       {/* Theme selector — top right corner */}
       <View style={styles.themeCorner}>
-        <View style={styles.themeToggle} accessibilityRole="radiogroup" accessibilityLabel="Color theme">
-          <TouchableOpacity
-            style={[styles.themeOption, themeMode === "dark" && styles.themeOptionActive]}
-            onPress={() => onThemeChange && onThemeChange("dark")}
-            activeOpacity={0.75}
-            accessibilityRole="button"
-            accessibilityLabel="Use dark theme"
-            accessibilityState={{ selected: themeMode === "dark" }}
-          >
-            <Ionicons
-              name="moon-outline"
-              size={13}
-              color={themeMode === "dark" ? THEME.colors.primary : THEME.colors.textMuted}
-            />
-            <Text style={[styles.themeOptionText, themeMode === "dark" && styles.themeOptionTextActive]}>
-              Dark
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.themeOption, themeMode === "light" && styles.themeOptionActive]}
-            onPress={() => onThemeChange && onThemeChange("light")}
-            activeOpacity={0.75}
-            accessibilityRole="button"
-            accessibilityLabel="Use light theme"
-            accessibilityState={{ selected: themeMode === "light" }}
-          >
-            <Ionicons
-              name="sunny-outline"
-              size={13}
-              color={themeMode === "light" ? THEME.colors.primary : THEME.colors.textMuted}
-            />
-            <Text style={[styles.themeOptionText, themeMode === "light" && styles.themeOptionTextActive]}>
-              Light
-            </Text>
-          </TouchableOpacity>
-        </View>
+        <ThemeToggle themeMode={themeMode} onThemeChange={onThemeChange} />
       </View>
 
       <ScrollView
@@ -209,25 +175,6 @@ const styles = createThemedStyles(() => ({
     borderWidth: 1.5, borderColor: "rgba(245, 158, 11, 0.35)",
     alignItems: "center", justifyContent: "center", marginBottom: 14,
   },
-  themeToggle: {
-    flexDirection: "row", alignItems: "center", gap: 2,
-    backgroundColor: THEME.colors.subtleBg,
-    borderWidth: 1, borderColor: THEME.colors.cardBorder,
-    borderRadius: THEME.radii.full, padding: 3,
-  },
-  themeOption: {
-    flexDirection: "row", alignItems: "center", gap: 4,
-    paddingHorizontal: 9, paddingVertical: 5,
-    borderRadius: THEME.radii.full,
-    borderWidth: 1, borderColor: "transparent",
-    cursor: Platform.OS === "web" ? "pointer" : undefined,
-  },
-  themeOptionActive: {
-    backgroundColor: THEME.colors.card,
-    borderColor: THEME.colors.primary,
-  },
-  themeOptionText: { fontSize: 11, fontWeight: "600", color: THEME.colors.textMuted },
-  themeOptionTextActive: { color: THEME.colors.primary, fontWeight: "700" },
   brandName: { fontSize: 30, fontWeight: "900", color: THEME.colors.textPrimary, letterSpacing: 0.5 },
   brandTagline: { fontSize: 12, color: THEME.colors.textMuted, marginTop: 4, letterSpacing: 0.5 },
   dividerRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 24, width: "100%" },
